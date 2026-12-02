@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Key, Check, Loader2, Trash2, ExternalLink, Globe } from "lucide-react";
 import { CURRENCIES } from "@/lib/currency";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 const PROVIDERS = [
   {
@@ -36,16 +37,9 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
   const [currency, setCurrency] = useState("USD");
   const [currSaved, setCurrSaved] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
 
   useEffect(() => {
     fetch("/api/settings")
@@ -74,7 +68,7 @@ export default function SettingsPage() {
   const handleSave = async () => {
     setSaving(true);
     setSaved(false);
-    const body: any = { aiProvider: provider };
+    const body: { aiProvider: string; aiApiKey?: string } = { aiProvider: provider };
     if (apiKey) body.aiApiKey = apiKey;
     await fetch("/api/settings", {
       method: "PUT",

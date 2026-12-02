@@ -1,22 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { CATEGORIES } from "@/types";
 import type { Transaction } from "@/types";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
 }
 
 export default function RecentTransactions({ transactions }: RecentTransactionsProps) {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
 
   const getCatInfo = (id: string) =>
     CATEGORIES.find(c => c.id === id) ?? { label: id, icon: "📦", color: "#6b7280" };

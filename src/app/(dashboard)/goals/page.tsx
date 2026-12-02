@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Trash2, DollarSign, Loader2, Target, TrendingUp, Calendar, Edit3, Filter, History } from "lucide-react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 const GOAL_CATEGORIES = [
   { id: "general", label: "General", icon: "🎯", color: "#6366f1" },
@@ -97,20 +98,14 @@ export default function GoalsPage() {
   const [addAmountId, setAddAmountId] = useState<string | null>(null);
   const [addAmountVal, setAddAmountVal] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
+  const [nowMs] = useState(() => Date.now());
   const [filterCat, setFilterCat] = useState("");
   const [filterPriority, setFilterPriority] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [historyGoalId, setHistoryGoalId] = useState<string | null>(null);
   const [savingsHistory, setSavingsHistory] = useState<{ id: string; amount: number; note: string | null; createdAt: string }[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
 
   const fetchGoals = useCallback(async () => {
     setLoading(true);
@@ -119,7 +114,23 @@ export default function GoalsPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchGoals(); }, [fetchGoals]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/goals")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: GoalData[] | null) => {
+        if (!cancelled) {
+          if (json) setGoals(json);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleDelete = async (id: string) => {
     setConfirmDeleteId(null);
@@ -173,7 +184,7 @@ export default function GoalsPage() {
 
   const daysLeft = (d: string | null) => {
     if (!d) return null;
-    return Math.ceil((new Date(d).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    return Math.ceil((new Date(d).getTime() - nowMs) / (1000 * 60 * 60 * 24));
   };
 
   const biweeklySaving = (goal: GoalData) => {
@@ -557,14 +568,8 @@ function GoalModal({ editGoal, onClose, onSuccess }: {
   const [description, setDescription] = useState(editGoal?.description ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
+  const [nowMs] = useState(() => Date.now());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -574,7 +579,7 @@ function GoalModal({ editGoal, onClose, onSuccess }: {
     }
     setSaving(true);
 
-    const payload: any = {
+    const payload = {
       name,
       targetAmount: Number(target),
       deadline: deadline || null,
@@ -615,7 +620,7 @@ function GoalModal({ editGoal, onClose, onSuccess }: {
   // Preview biweekly
   const previewBiweekly = () => {
     if (!target || !deadline) return null;
-    const days = Math.ceil((new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    const days = Math.ceil((new Date(deadline).getTime() - nowMs) / (1000 * 60 * 60 * 24));
     if (days <= 0) return null;
     const months = days / 30;
     const biweeks = Math.max(1, Math.round(months * 2));

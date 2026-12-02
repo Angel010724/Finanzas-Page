@@ -5,35 +5,46 @@ import MetricCard from "@/components/dashboard/MetricCard";
 import SpendingChart from "@/components/dashboard/SpendingChart";
 import CategoryList from "@/components/dashboard/CategoryList";
 import RecentTransactions from "@/components/dashboard/RecentTransactions";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import type { DashboardMetrics } from "@/types";
 
 export default function DashboardPage() {
   const now = new Date();
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const [month] = useState(now.getMonth() + 1);
+  const [year] = useState(now.getFullYear());
   const [data, setData] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
     const res = await fetch(`/api/dashboard?month=${month}&year=${year}`);
     if (res.ok) setData(await res.json());
     setLoading(false);
   }, [month, year]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/dashboard?month=${month}&year=${year}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: DashboardMetrics | null) => {
+        if (!cancelled) {
+          if (json) setData(json);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [month, year]);
 
   // Auto-refresh when transactions change from header modal or other pages
   useEffect(() => {
-    const handler = () => fetchData();
+    const handler = () => {
+      void fetchData();
+    };
     window.addEventListener("transaction-updated", handler);
     return () => window.removeEventListener("transaction-updated", handler);
   }, [fetchData]);

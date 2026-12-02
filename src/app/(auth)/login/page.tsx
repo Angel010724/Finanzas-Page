@@ -4,7 +4,8 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { LogIn, Mail, Lock, TrendingUp, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -43,17 +44,17 @@ export default function LoginPage() {
             display: "flex", alignItems: "center", justifyContent: "center",
             overflow: "hidden",
           }}>
-            <img src="/favicon.png" alt="Nexo" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <Image src="/favicon.png" alt="Nexo" width={44} height={44} style={{ width: "100%", height: "100%", objectFit: "cover" }} priority />
           </div>
           <div>
-            <h1 style={{ fontSize: "1.25rem", fontWeight: 700 }}>Nexo</h1>
+            <p style={{ fontSize: "1.25rem", fontWeight: 700 }}>Nexo</p>
             <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Finanzas Inteligentes</p>
           </div>
         </div>
 
-        <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.5rem" }}>
+        <h1 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.5rem" }}>
           Bienvenido de vuelta
-        </h2>
+        </h1>
         <p style={{ color: "var(--text-secondary)", marginBottom: "1.75rem", fontSize: "0.9rem" }}>
           Inicia sesión para continuar
         </p>
@@ -74,13 +75,14 @@ export default function LoginPage() {
 
         <form id="login-form" onSubmit={handleSubmit} autoComplete="on" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div className="input-group">
-            <label className="input-label">Email</label>
+            <label htmlFor="login-email" className="input-label">Email</label>
             <div style={{ position: "relative" }}>
               <Mail size={16} style={{
                 position: "absolute", left: "0.875rem", top: "50%", transform: "translateY(-50%)",
                 color: "var(--text-secondary)"
               }} />
               <input
+                id="login-email"
                 className="input"
                 style={{ paddingLeft: "2.5rem" }}
                 type="email"
@@ -95,13 +97,14 @@ export default function LoginPage() {
           </div>
 
           <div className="input-group">
-            <label className="input-label">Contraseña</label>
+            <label htmlFor="login-password" className="input-label">Contraseña</label>
             <div style={{ position: "relative" }}>
               <Lock size={16} style={{
                 position: "absolute", left: "0.875rem", top: "50%", transform: "translateY(-50%)",
                 color: "var(--text-secondary)"
               }} />
               <input
+                id="login-password"
                 className="input"
                 style={{ paddingLeft: "2.5rem" }}
                 type="password"

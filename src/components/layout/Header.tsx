@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Calendar, Plus, ChevronDown } from "lucide-react";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface HeaderProps {
   title: string;
@@ -27,14 +28,7 @@ export default function Header({
   const [month, setMonth] = useState(selectedMonth ?? now.getMonth() + 1);
   const [year, setYear] = useState(selectedYear ?? now.getFullYear());
   const [showPicker, setShowPicker] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
 
   const handleMonthSelect = (m: number) => {
     setMonth(m);

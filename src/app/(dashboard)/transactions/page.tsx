@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Filter, Search, Download, Printer } from "lucide-react";
 import TransactionList from "@/components/transactions/TransactionList";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Transaction } from "@/types";
 import { CATEGORIES } from "@/types";
 
@@ -12,36 +13,63 @@ export default function TransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ type: "", category: "", month: String(now.getMonth() + 1), year: String(now.getFullYear()) });
   const [search, setSearch] = useState("");
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
 
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
-
-  const fetchTransactions = useCallback(async () => {
-    setLoading(true);
+  const buildQueryParams = useCallback(() => {
     const params = new URLSearchParams();
     if (filters.type) params.set("type", filters.type);
     if (filters.category) params.set("category", filters.category);
     if (filters.month) params.set("month", filters.month);
     if (filters.year) params.set("year", filters.year);
-
-    const res = await fetch(`/api/transactions?${params}`);
-    if (res.ok) setTransactions(await res.json());
-    setLoading(false);
+    return params.toString();
   }, [filters]);
 
-  useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
+  const fetchTransactions = () => {
+    return fetch(`/api/transactions?${buildQueryParams()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: Transaction[] | null) => {
+        if (json) setTransactions(json);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/transactions?${buildQueryParams()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: Transaction[] | null) => {
+        if (!cancelled) {
+          if (json) setTransactions(json);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [buildQueryParams]);
 
   // Listen for transaction updates from header modal
   useEffect(() => {
-    const handler = () => fetchTransactions();
+    const handler = () => {
+      fetch(`/api/transactions?${buildQueryParams()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: Transaction[] | null) => {
+          if (json) setTransactions(json);
+          setLoading(false);
+        })
+        .catch(() => {
+          setLoading(false);
+        });
+    };
     window.addEventListener("transaction-updated", handler);
     return () => window.removeEventListener("transaction-updated", handler);
-  }, [fetchTransactions]);
+  }, [buildQueryParams]);
 
   const handleRefresh = () => {
     fetchTransactions();

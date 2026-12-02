@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserPlus, Mail, Lock, User, TrendingUp, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { UserPlus, Mail, Lock, User, Loader2 } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -55,15 +56,15 @@ export default function RegisterPage() {
             display: "flex", alignItems: "center", justifyContent: "center",
             overflow: "hidden",
           }}>
-            <img src="/favicon.png" alt="Nexo" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <Image src="/favicon.png" alt="Nexo" width={44} height={44} style={{ width: "100%", height: "100%", objectFit: "cover" }} priority />
           </div>
           <div>
-            <h1 style={{ fontSize: "1.25rem", fontWeight: 700 }}>Nexo</h1>
+            <p style={{ fontSize: "1.25rem", fontWeight: 700 }}>Nexo</p>
             <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Finanzas Inteligentes</p>
           </div>
         </div>
 
-        <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.5rem" }}>Crear cuenta</h2>
+        <h1 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.5rem" }}>Crear cuenta</h1>
         <p style={{ color: "var(--text-secondary)", marginBottom: "1.75rem", fontSize: "0.9rem" }}>
           Empieza a controlar tus finanzas hoy
         </p>
@@ -84,34 +85,34 @@ export default function RegisterPage() {
 
         <form id="register-form" onSubmit={handleSubmit} autoComplete="on" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div className="input-group">
-            <label className="input-label">Nombre completo</label>
+            <label htmlFor="register-name" className="input-label">Nombre completo</label>
             <div style={{ position: "relative" }}>
               <User size={16} style={{ position: "absolute", left: "0.875rem", top: "50%", transform: "translateY(-50%)", color: "var(--text-secondary)" }} />
-              <input className="input" style={{ paddingLeft: "2.5rem" }} type="text" name="name" autoComplete="name" placeholder="Juan Rodríguez" value={form.name} onChange={handleChange} required />
+              <input id="register-name" className="input" style={{ paddingLeft: "2.5rem" }} type="text" name="name" autoComplete="name" placeholder="Juan Rodríguez" value={form.name} onChange={handleChange} required />
             </div>
           </div>
 
           <div className="input-group">
-            <label className="input-label">Email</label>
+            <label htmlFor="register-email" className="input-label">Email</label>
             <div style={{ position: "relative" }}>
               <Mail size={16} style={{ position: "absolute", left: "0.875rem", top: "50%", transform: "translateY(-50%)", color: "var(--text-secondary)" }} />
-              <input className="input" style={{ paddingLeft: "2.5rem" }} type="email" name="email" autoComplete="email" placeholder="tu@email.com" value={form.email} onChange={handleChange} required />
+              <input id="register-email" className="input" style={{ paddingLeft: "2.5rem" }} type="email" name="email" autoComplete="email" placeholder="tu@email.com" value={form.email} onChange={handleChange} required />
             </div>
           </div>
 
           <div className="input-group">
-            <label className="input-label">Contraseña</label>
+            <label htmlFor="register-password" className="input-label">Contraseña</label>
             <div style={{ position: "relative" }}>
               <Lock size={16} style={{ position: "absolute", left: "0.875rem", top: "50%", transform: "translateY(-50%)", color: "var(--text-secondary)" }} />
-              <input className="input" style={{ paddingLeft: "2.5rem" }} type="password" name="password" autoComplete="new-password" placeholder="Mínimo 6 caracteres" value={form.password} onChange={handleChange} required />
+              <input id="register-password" className="input" style={{ paddingLeft: "2.5rem" }} type="password" name="password" autoComplete="new-password" placeholder="Mínimo 6 caracteres" value={form.password} onChange={handleChange} required />
             </div>
           </div>
 
           <div className="input-group">
-            <label className="input-label">Confirmar contraseña</label>
+            <label htmlFor="register-confirm" className="input-label">Confirmar contraseña</label>
             <div style={{ position: "relative" }}>
               <Lock size={16} style={{ position: "absolute", left: "0.875rem", top: "50%", transform: "translateY(-50%)", color: "var(--text-secondary)" }} />
-              <input className="input" style={{ paddingLeft: "2.5rem" }} type="password" name="confirm" autoComplete="new-password" placeholder="Repite tu contraseña" value={form.confirm} onChange={handleChange} required />
+              <input id="register-confirm" className="input" style={{ paddingLeft: "2.5rem" }} type="password" name="confirm" autoComplete="new-password" placeholder="Repite tu contraseña" value={form.confirm} onChange={handleChange} required />
             </div>
           </div>
 
