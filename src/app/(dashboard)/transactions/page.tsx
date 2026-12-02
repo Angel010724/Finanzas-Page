@@ -24,11 +24,17 @@ export default function TransactionsPage() {
     return params.toString();
   }, [filters]);
 
-  const fetchTransactions = useCallback(async () => {
-    const res = await fetch(`/api/transactions?${buildQueryParams()}`);
-    if (res.ok) setTransactions(await res.json());
-    setLoading(false);
-  }, [buildQueryParams]);
+  const fetchTransactions = () => {
+    return fetch(`/api/transactions?${buildQueryParams()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: Transaction[] | null) => {
+        if (json) setTransactions(json);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -51,11 +57,19 @@ export default function TransactionsPage() {
   // Listen for transaction updates from header modal
   useEffect(() => {
     const handler = () => {
-      void fetchTransactions();
+      fetch(`/api/transactions?${buildQueryParams()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: Transaction[] | null) => {
+          if (json) setTransactions(json);
+          setLoading(false);
+        })
+        .catch(() => {
+          setLoading(false);
+        });
     };
     window.addEventListener("transaction-updated", handler);
     return () => window.removeEventListener("transaction-updated", handler);
-  }, [fetchTransactions]);
+  }, [buildQueryParams]);
 
   const handleRefresh = () => {
     fetchTransactions();
