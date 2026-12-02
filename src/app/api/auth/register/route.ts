@@ -1,20 +1,14 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/db";
 import { z } from "zod";
-
-const registerSchema = z.object({
-  name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
-  email: z.string().email("Email inválido"),
-  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
-});
+import { prisma } from "@/lib/db";
+import { registerSchema } from "@/lib/validations";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { name, email, password } = registerSchema.parse(body);
 
-    // Check if user exists
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
       return NextResponse.json(
