@@ -1,7 +1,7 @@
 "use client";
 
 import { TrendingDown, TrendingUp, Wallet, Target } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface MetricCardProps {
   label: string;
@@ -29,14 +29,7 @@ const colors = {
 export default function MetricCard({ label, value, sub, trend, trendUp, icon }: MetricCardProps) {
   const Icon = icons[icon];
   const color = colors[icon];
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
 
   return (
     <div className="card card-hover" style={{ minWidth: 0 }}>

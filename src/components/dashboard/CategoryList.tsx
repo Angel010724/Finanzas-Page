@@ -1,21 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { CATEGORIES } from "@/types";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface CategoryListProps {
   data: { category: string; amount: number; percentage: number }[];
 }
 
 export default function CategoryList({ data }: CategoryListProps) {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
 
   const getCatInfo = (id: string) =>
     CATEGORIES.find(c => c.id === id) ?? { label: id, icon: "📦", color: "#6b7280" };

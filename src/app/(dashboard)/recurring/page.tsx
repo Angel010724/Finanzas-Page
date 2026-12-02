@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES } from "@/types";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface RecurringTx {
   id: string;
@@ -34,14 +35,7 @@ export default function RecurringPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
 
   const fetchRecurring = useCallback(async () => {
     setLoading(true);
@@ -55,7 +49,27 @@ export default function RecurringPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchRecurring(); }, [fetchRecurring]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/recurring")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) {
+          if (data) {
+            setTransactions(data.transactions);
+            setTotalExpense(data.totalMonthlyExpense);
+            setTotalIncome(data.totalMonthlyIncome);
+          }
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleDelete = async (id: string) => {
     setConfirmDeleteId(null);

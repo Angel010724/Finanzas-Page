@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Plus, Trash2, AlertTriangle, Loader2, Edit3, TrendingUp, ShieldAlert } from "lucide-react";
 import { CATEGORIES } from "@/types";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface BudgetWithSpent {
   id: string;
@@ -26,14 +27,7 @@ export default function BudgetsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editBudget, setEditBudget] = useState<BudgetWithSpent | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const isMobile = useIsMobile();
 
   const fetchBudgets = useCallback(async () => {
     setLoading(true);
@@ -47,7 +41,27 @@ export default function BudgetsPage() {
     setLoading(false);
   }, [month, year]);
 
-  useEffect(() => { fetchBudgets(); }, [fetchBudgets]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/budgets?month=${month}&year=${year}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) {
+          if (data) {
+            setBudgets(data.budgets);
+            setTotalBudgeted(data.totalBudgeted);
+            setTotalSpent(data.totalSpent);
+          }
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [month, year]);
 
   const handleDelete = async (id: string) => {
     setConfirmDeleteId(null);

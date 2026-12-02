@@ -1,9 +1,31 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell } from "recharts";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Download, Printer } from "lucide-react";
-import { CATEGORIES } from "@/types";
+import { useIsMobile } from "@/hooks/useIsMobile";
+
+const MonthlyCharts = dynamic(
+  () => import("@/components/reports/MonthlyCharts"),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="card"
+        style={{
+          height: 240,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "var(--text-secondary)",
+          fontSize: "0.85rem",
+        }}
+      >
+        Cargando gráficos...
+      </div>
+    ),
+  }
+);
 
 const MONTH_NAMES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 
@@ -23,26 +45,25 @@ export default function MonthlyReportPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [data, setData] = useState<MonthlyData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const res = await fetch(`/api/reports?type=monthly&month=${month}&year=${year}`);
-    if (res.ok) setData(await res.json());
-    setLoading(false);
+    let cancelled = false;
+    fetch(`/api/reports?type=monthly&month=${month}&year=${year}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: MonthlyData | null) => {
+        if (!cancelled) {
+          if (json) setData(json);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [month, year]);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
-
-  const getCat = (id: string) => CATEGORIES.find(c => c.id === id) ?? { label: id, icon: "📦", color: "#6b7280" };
-  const PIE_COLORS = CATEGORIES.map(c => c.color);
 
   const diff = (curr: number, prev: number) => {
     if (prev === 0) return null;
@@ -57,12 +78,14 @@ export default function MonthlyReportPage() {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <button className="btn btn-ghost btn-sm" onClick={() => {
+            setLoading(true);
             if (month === 1) { setMonth(12); setYear(y => y - 1); } else setMonth(m => m - 1);
           }}>←</button>
           <span style={{ fontWeight: 600, fontSize: isMobile ? "0.9rem" : "1rem", minWidth: isMobile ? 110 : 140, textAlign: "center" }}>
             {MONTH_NAMES[month - 1]} {year}
           </span>
           <button className="btn btn-ghost btn-sm" onClick={() => {
+            setLoading(true);
             if (month === 12) { setMonth(1); setYear(y => y + 1); } else setMonth(m => m + 1);
           }}>→</button>
         </div>
@@ -102,52 +125,11 @@ export default function MonthlyReportPage() {
       </div>
 
       {/* Charts */}
-      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? "1rem" : "1rem" }}>
-        {/* Line chart */}
-        <div className="card" style={{ flex: 2, minWidth: 0 }}>
-          <h3 style={{ fontSize: isMobile ? "0.9rem" : "1rem", fontWeight: 600, marginBottom: "0.75rem" }}>Tendencia diaria</h3>
-          <ResponsiveContainer width="100%" height={isMobile ? 180 : 240}>
-            <LineChart data={data?.daily ?? []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="day" tick={{ fontSize: isMobile ? 9 : 11, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false}
-                interval={isMobile ? 4 : 2} />
-              {!isMobile && <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false} tickFormatter={v => `$${v >= 1000 ? `${v/1000}k` : v}`} />}
-              <Tooltip contentStyle={{ background: "var(--bg-secondary)", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "0.8rem" }} />
-              <Line type="monotone" dataKey="income" stroke="var(--accent)" strokeWidth={2} dot={false} name="Ingresos" />
-              <Line type="monotone" dataKey="expenses" stroke="var(--danger)" strokeWidth={2} dot={false} name="Gastos" />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Pie chart */}
-        <div className="card" style={{ flex: 1, minWidth: 0 }}>
-          <h3 style={{ fontSize: isMobile ? "0.9rem" : "1rem", fontWeight: 600, marginBottom: "0.75rem" }}>Por categoría</h3>
-          {(data?.categories?.length ?? 0) === 0 ? (
-            <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", textAlign: "center", padding: "2rem 0" }}>Sin datos</p>
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={isMobile ? 160 : 180}>
-                <PieChart>
-                  <Pie data={data?.categories ?? []} dataKey="amount" nameKey="category" cx="50%" cy="50%" innerRadius={isMobile ? 35 : 45} outerRadius={isMobile ? 60 : 70} paddingAngle={2}>
-                    {(data?.categories ?? []).map((c, i) => (
-                      <Cell key={c.category} fill={getCat(c.category).color || PIE_COLORS[i % PIE_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={{ background: "var(--bg-secondary)", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "0.8rem" }} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.5rem" }}>
-                {(data?.categories ?? []).slice(0, 5).map(c => (
-                  <span key={c.category} style={{ fontSize: "0.7rem", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 2, background: getCat(c.category).color, display: "inline-block" }} />
-                    {getCat(c.category).label} {c.percentage}%
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+      <MonthlyCharts
+        daily={data?.daily ?? []}
+        categories={data?.categories ?? []}
+        isMobile={isMobile}
+      />
     </div>
   );
 }

@@ -2,6 +2,13 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Send, Bot, User, Sparkles, Loader2, Trash2, KeyRound, Settings } from "lucide-react";
+import { useIsMobile } from "@/hooks/useIsMobile";
+
+interface StoredMessage {
+  role: "user" | "ai";
+  content: string;
+  timestamp: string;
+}
 
 interface Message {
   role: "user" | "ai";
@@ -21,25 +28,18 @@ export default function AIAdvisorPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const initialized = useRef(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
 
   // Load chat history from localStorage on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem("nexo-ai-chat");
       if (saved) {
-        const parsed = JSON.parse(saved);
-        setMessages(parsed.map((m: any) => ({ ...m, timestamp: new Date(m.timestamp) })));
+        const parsed: StoredMessage[] = JSON.parse(saved);
+        setMessages(parsed.map((m) => ({ ...m, timestamp: new Date(m.timestamp) })));
       }
     } catch { /* ignore */ }
     initialized.current = true;

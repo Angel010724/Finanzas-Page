@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -49,18 +51,10 @@ const navItems = [
 export default function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
-
-  // Close on route change
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const isMobile = useIsMobile();
+  const mobileOpen = openPath === pathname;
+  const setMobileOpen = (open: boolean) => setOpenPath(open ? pathname : null);
 
   const initial = session?.user?.name
     ? session.user.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()
@@ -84,7 +78,7 @@ export default function Sidebar() {
             flexShrink: 0,
             overflow: "hidden",
           }}>
-            <img src="/favicon.png" alt="Nexo" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <Image src="/favicon.png" alt="Nexo" width={38} height={38} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
           <span style={{ fontWeight: 700, fontSize: "1.1rem" }}>Nexo</span>
         </div>
@@ -158,7 +152,7 @@ export default function Sidebar() {
           flexShrink: 0,
         }}>
           {session?.user?.image
-            ? <img src={session.user.image} alt="avatar" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
+            ? <Image src={session.user.image} alt="avatar" width={36} height={36} style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
             : initial}
         </div>
         <div style={{ flex: 1, overflow: "hidden" }}>
