@@ -83,6 +83,9 @@ model Transaction {
   updatedAt   DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([userId, type, date])
 }
 
 model Budget {
@@ -114,6 +117,8 @@ model Goal {
 
   user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   savings SavingsEntry[]
+
+  @@index([userId])
 }
 
 model SavingsEntry {
@@ -124,5 +129,7 @@ model SavingsEntry {
   createdAt DateTime @default(now())
 
   goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId])
 }
 
